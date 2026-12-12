@@ -362,3 +362,8 @@ to the protocol itself is future work, not a property of this version.
   behind the same frame layout and version byte.
 - Tombstone/tag garbage collection for the OR-set once removals are
   causally stable.
+
+Implementation note: the reference implementation never prunes its
+duplicate-detection (`seen`) set, so dedup memory grows with total op
+count even after log compaction. A production version would fold dedup
+into the compaction watermark.
