@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EchoSync — offline-first CRDT sync demo</title>
+<meta name="description" content="Two devices edit one document offline, then converge with delta sync: LWW title, add-wins tags, PN-counter.">
+<link rel="stylesheet" href="echosync.css">
+</head>
+<body>
+<div id="loading" role="status" aria-live="polite">
+  <span class="spinner" aria-hidden="true"></span>
+  <span>Loading EchoSync demo…</span>
+</div>
+
+<header class="page-head">
+  <h1>EchoSync</h1>
+  <p class="lede">Two devices, one shared note. Edit on either side — even while
+  partitioned — then sync: only the missing operations travel, and both sides
+  converge to identical state.</p>
+  <ul class="legend">
+    <li><strong>Title</strong> — LWW register (Lamport + replica tie-break)</li>
+    <li><strong>Tags</strong> — OR-set, add-wins</li>
+    <li><strong>Counter</strong> — PN-counter, per-replica max</li>
+  </ul>
+</header>
+
+<main id="app" hidden>
+  <section class="controls" aria-label="Sync controls">
+    <div class="control-row">
+      <label class="switch" for="partition-toggle">
+        <input type="checkbox" id="partition-toggle">
+        <span>Partition network (both devices offline)</span>
+      </label>
+      <button type="button" id="sync-btn">Sync now</button>
+      <button type="button" id="scenario-btn">Run partition scenario</button>
+    </div>
+    <p id="converged-status" class="status" role="status" aria-live="polite">✓ Converged — both devices hold identical state.</p>
+    <p id="sync-report" class="report" aria-live="polite"></p>
+  </section>
+
+  <div class="stage">
+    <div id="packet-layer" aria-hidden="true"></div>
+
+    <section class="device" id="device-a" aria-labelledby="device-a-name">
+      <header>
+        <h2 id="device-a-name">📱 Phone</h2>
+        <span class="net-badge" data-net>● Online</span>
+      </header>
+      <div class="field">
+        <label for="title-a">Title (LWW)</label>
+        <div class="row">
+          <input type="text" id="title-a" data-title autocomplete="off">
+          <button type="button" data-set-title>Set title</button>
+        </div>
+        <p class="meta" data-title-meta></p>
+      </div>
+      <div class="field">
+        <span class="field-label" id="tags-label-a">Tags (OR-set, add-wins)</span>
+        <ul class="tags" data-tags aria-labelledby="tags-label-a"></ul>
+        <form class="row" data-add-tag-form>
+          <label class="visually-hidden" for="new-tag-a">New tag on Phone</label>
+          <input type="text" id="new-tag-a" data-new-tag placeholder="new tag" autocomplete="off">
+          <button type="submit">Add tag</button>
+        </form>
+      </div>
+      <div class="field">
+        <span class="field-label">Counter (PN-counter)</span>
+        <div class="row counter-row">
+          <button type="button" data-dec aria-label="Decrement counter on Phone">−</button>
+          <output data-counter aria-label="Counter value on Phone">0</output>
+          <button type="button" data-inc aria-label="Increment counter on Phone">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <h3>Operation log <span class="pending" data-pending></span></h3>
+        <ol class="oplog" data-oplog></ol>
+      </div>
+    </section>
+
+    <section class="device" id="device-b" aria-labelledby="device-b-name">
+      <header>
+        <h2 id="device-b-name">💻 Laptop</h2>
+        <span class="net-badge" data-net>● Online</span>
+      </header>
+      <div class="field">
+        <label for="title-b">Title (LWW)</label>
+        <div class="row">
+          <input type="text" id="title-b" data-title autocomplete="off">
+          <button type="button" data-set-title>Set title</button>
+        </div>
+        <p class="meta" data-title-meta></p>
+      </div>
+      <div class="field">
+        <span class="field-label" id="tags-label-b">Tags (OR-set, add-wins)</span>
+        <ul class="tags" data-tags aria-labelledby="tags-label-b"></ul>
+        <form class="row" data-add-tag-form>
+          <label class="visually-hidden" for="new-tag-b">New tag on Laptop</label>
+          <input type="text" id="new-tag-b" data-new-tag placeholder="new tag" autocomplete="off">
+          <button type="submit">Add tag</button>
+        </form>
+      </div>
+      <div class="field">
+        <span class="field-label">Counter (PN-counter)</span>
+        <div class="row counter-row">
+          <button type="button" data-dec aria-label="Decrement counter on Laptop">−</button>
+          <output data-counter aria-label="Counter value on Laptop">0</output>
+          <button type="button" data-inc aria-label="Increment counter on Laptop">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <h3>Operation log <span class="pending" data-pending></span></h3>
+        <ol class="oplog" data-oplog></ol>
+      </div>
+    </section>
+  </div>
+
+  <footer class="page-foot">
+    <p>Merge runs for real in your browser — the same rules as the Python
+    reference implementation in <code>SPEC.md</code>: LWW by
+    (Lamport, replica), OR-set add-wins, PN-counter per-replica max,
+    deduplication by (replica, seq). Byte counts are approximate JSON sizes.</p>
+  </footer>
+</main>
+
+<noscript><p class="noscript">This demo needs JavaScript: the CRDT merge runs locally in the page.</p></noscript>
+<script src="echosync.js"></script>
+</body>
+</html>
